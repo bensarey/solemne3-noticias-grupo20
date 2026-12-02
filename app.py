@@ -42,9 +42,22 @@ DIA_A_COL = {
 }
 
 
+class ModeloCompatible:
+    def __init__(self, pipeline):
+        self.stats = np.asarray(pipeline.named_steps["imputer"].statistics_, dtype=np.float64)
+        self.rf = pipeline.named_steps["model"]
+
+    def predict_proba(self, X):
+        X_arr = np.asarray(X, dtype=np.float64).copy()
+        nan_mask = np.isnan(X_arr)
+        if nan_mask.any():
+            X_arr[nan_mask] = self.stats[np.where(nan_mask)[1]]
+        return self.rf.predict_proba(X_arr)
+
+
 @st.cache_resource
 def cargar_modelo(ruta_modelo):
-    return joblib.load(ruta_modelo)
+    return ModeloCompatible(joblib.load(ruta_modelo))
 
 
 @st.cache_data
